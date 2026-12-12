@@ -69,10 +69,17 @@ func SpawnServer(ctx context.Context, bin, workspaceDir string) (*SpawnedServer,
 // that exercise the idle mechanism on a short clock.
 func spawnServerWithIdleTimeout(ctx context.Context, bin, workspaceDir string, idleTimeout time.Duration) (*SpawnedServer, error) {
 	dialer := NewProcessDialer(ctx, bin, workspaceDir)
+	// Session turns can carry embedded image parts, so a single read can exceed the
+	// 4MB gRPC default; raise both directions to 50MB to match the server.
+	const maxGRPCMsgSize = 50 * 1024 * 1024
 	gc, err := grpc.NewClient("passthrough:///stdio",
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithContextDialer(dialer.Dial),
 		grpc.WithIdleTimeout(idleTimeout),
+		grpc.WithDefaultCallOptions(
+			grpc.MaxCallRecvMsgSize(maxGRPCMsgSize),
+			grpc.MaxCallSendMsgSize(maxGRPCMsgSize),
+		),
 	)
 	if err != nil {
 		_ = dialer.Close()
