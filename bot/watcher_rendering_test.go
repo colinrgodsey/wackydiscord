@@ -425,7 +425,7 @@ func TestWatcher_ToolTurnsSyncWithoutToolBackfill(t *testing.T) {
 	_ = appendSessionContent(agentDir, genai.NewContentFromText("All tools finished.", "model"))
 
 	// Sync turns
-	count, err := b.autoFillUnsyncedTurns(s, nil, channelID, 0)
+	count, err := b.autoFillUnsyncedTurns(s, nil, channelID, 0, st.GetBinding(channelID).LastSeq)
 	if err != nil {
 		t.Fatalf("autoFillUnsyncedTurns failed: %v", err)
 	}
@@ -483,7 +483,7 @@ func TestWatcher_SyntheticContinuationTurns(t *testing.T) {
 	_ = appendSessionContent(agentDir, continuationTurn)
 
 	// Sync turns
-	count, err := b.autoFillUnsyncedTurns(s, nil, channelID, 0)
+	count, err := b.autoFillUnsyncedTurns(s, nil, channelID, 0, st.GetBinding(channelID).LastSeq)
 	if err != nil {
 		t.Fatalf("autoFillUnsyncedTurns failed: %v", err)
 	}

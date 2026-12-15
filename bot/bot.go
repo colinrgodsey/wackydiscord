@@ -264,7 +264,7 @@ func (b *Bot) SyncAgentToChannels(agentID string) {
 			func() {
 				drainUnlock := b.State.LockChannelDrain(binding.ChannelID)
 				defer drainUnlock()
-				if _, err := b.autoFillUnsyncedTurns(b.Session, nil, binding.ChannelID, 0); err != nil {
+				if _, err := b.autoFillUnsyncedTurns(b.Session, nil, binding.ChannelID, 0, binding.LastSeq); err != nil {
 					log.Printf("⚠️ background auto-sync error for agent %s in channel %s: %v", agentID, binding.ChannelID, err)
 				}
 			}()

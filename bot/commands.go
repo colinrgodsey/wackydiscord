@@ -547,7 +547,7 @@ func (b *Bot) handleFillCommand(s *discordgo.Session, i *discordgo.InteractionCr
 		}
 	}
 
-	count, err := b.autoFillUnsyncedTurns(s, binding, i.ChannelID, limit)
+	count, err := b.autoFillUnsyncedTurns(s, binding, i.ChannelID, limit, 0)
 	if err != nil {
 		b.editInteractionResponse(s, i, fmt.Sprintf("❌ Failed to backfill session turns: %v", err))
 		return
