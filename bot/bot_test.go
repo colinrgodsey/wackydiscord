@@ -753,7 +753,7 @@ func TestAutoFillUnsyncedTurns_Limit(t *testing.T) {
 	}
 	_ = st.SetBinding(binding)
 
-	count, err := b.autoFillUnsyncedTurns(nil, binding, "chan_test", 2)
+	count, err := b.autoFillUnsyncedTurns(nil, binding, "chan_test", 2, binding.LastSeq)
 	if err != nil {
 		t.Fatalf("autoFillUnsyncedTurns failed: %v", err)
 	}
@@ -765,7 +765,7 @@ func TestAutoFillUnsyncedTurns_Limit(t *testing.T) {
 	binding.LastSeq = 0
 	_ = st.SetBinding(binding)
 
-	count, err = b.autoFillUnsyncedTurns(nil, binding, "chan_test", 10)
+	count, err = b.autoFillUnsyncedTurns(nil, binding, "chan_test", 10, binding.LastSeq)
 	if err != nil {
 		t.Fatalf("autoFillUnsyncedTurns failed: %v", err)
 	}
@@ -778,7 +778,7 @@ func TestAutoFillUnsyncedTurns_Limit(t *testing.T) {
 	binding.IsGenerating = true
 	_ = st.SetBinding(binding)
 
-	count, err = b.autoFillUnsyncedTurns(nil, binding, "chan_test", 0)
+	count, err = b.autoFillUnsyncedTurns(nil, binding, "chan_test", 0, binding.LastSeq)
 	if err != nil {
 		t.Fatalf("autoFillUnsyncedTurns with IsGenerating true failed: %v", err)
 	}

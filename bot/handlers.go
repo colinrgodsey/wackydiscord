@@ -42,7 +42,7 @@ func (b *Bot) HandleMessageCreate(s *discordgo.Session, m *discordgo.MessageCrea
 	}
 
 	// 1. Auto-fill check: replay any background session turns that occurred since last sync
-	if _, err := b.autoFillUnsyncedTurns(s, binding, m.ChannelID, 0); err != nil {
+	if _, err := b.autoFillUnsyncedTurns(s, binding, m.ChannelID, 0, binding.LastSeq); err != nil {
 		log.Printf("⚠️ auto-fill unsynced turns error in channel %s: %v", m.ChannelID, err)
 	}
 
@@ -475,7 +475,9 @@ func (b *Bot) withTyping(s *discordgo.Session, agentID, channelID string, fn fun
 // It acquires LockChannelSync(channelID) for atomic state reads and commits.
 // If limit > 0, backfills at most limit turns (or the last limit turns if fully synced).
 // Returns the number of turns backfilled and any persistence error.
-func (b *Bot) autoFillUnsyncedTurns(s *discordgo.Session, binding *ChannelBinding, channelID string, limit int) (int, error) {
+// afterSeq is forwarded to ReadSession so only turns newer than the cursor cross
+// the wire; pass 0 to fetch the whole session.
+func (b *Bot) autoFillUnsyncedTurns(s *discordgo.Session, binding *ChannelBinding, channelID string, limit int, afterSeq int64) (int, error) {
 	syncUnlock := b.State.LockChannelSync(channelID)
 	bnd := b.State.GetBinding(channelID)
 	if bnd == nil {
@@ -490,6 +492,7 @@ func (b *Bot) autoFillUnsyncedTurns(s *discordgo.Session, binding *ChannelBindin
 	resp, err := b.activeClient().ReadSession(context.Background(), &agentv1.ReadSessionRequest{
 		AgentId:      bnd.AgentID,
 		WorkspaceDir: b.WsDir,
+		AfterSeq:     afterSeq,
 	})
 	if err != nil {
 		syncUnlock()

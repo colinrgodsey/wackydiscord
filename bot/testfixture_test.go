@@ -165,6 +165,7 @@ type fakeAgent struct {
 	addAndGenStreams []func(*agentv1.AddAndGenerateTurnStreamResponse)
 	addAndGenCalls   int
 	addAndGenErr     error
+	lastReadAfterSeq int64
 	streams          []func(*agentv1.GenerateTurnStreamResponse)
 	subEvents        chan *agentv1.SubscribeSessionResponse
 	compactCalls     int
@@ -342,6 +343,20 @@ func (f *fakeAgent) ReadSession(_ context.Context, in *agentv1.ReadSessionReques
 		}
 		out = append(out, &agentv1.SessionTurn{Role: t.Content.Role, Parts: parts, Seq: t.Seq})
 	}
+	// Emulate the server's after_seq filter so bot tests exercise the
+	// incremental read path.
+	if after := in.GetAfterSeq(); after > 0 {
+		filtered := out[:0]
+		for _, turn := range out {
+			if turn.Seq > after {
+				filtered = append(filtered, turn)
+			}
+		}
+		out = filtered
+	}
+	f.mu.Lock()
+	f.lastReadAfterSeq = in.GetAfterSeq()
+	f.mu.Unlock()
 	return &agentv1.ReadSessionResponse{Turns: out}, nil
 }
 
