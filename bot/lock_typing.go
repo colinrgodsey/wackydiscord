@@ -124,20 +124,6 @@ func (l *lockTyping) start(ctx context.Context) {
 	}
 }
 
-func (l *lockTyping) close() {
-	if l == nil {
-		return
-	}
-	l.mu.Lock()
-	cancel := l.cancel
-	l.cancel = nil
-	l.started = false
-	l.mu.Unlock()
-	if cancel != nil {
-		cancel()
-	}
-}
-
 // watch starts following an agent's lock file. Called when a channel binds to the
 // agent; no-op for routed agents (they have no session.lock).
 func (l *lockTyping) watch(agentID string) {

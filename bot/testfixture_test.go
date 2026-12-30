@@ -341,6 +341,7 @@ func (f *fakeAgent) ReadSession(_ context.Context, in *agentv1.ReadSessionReques
 			}
 			parts = append(parts, &agentv1.SessionPart{Text: p.Text})
 		}
+		//lint:ignore SA1019 legacy Parts fallback for pre-content_json sessions
 		out = append(out, &agentv1.SessionTurn{Role: t.Content.Role, Parts: parts, Seq: t.Seq})
 	}
 	// Emulate the server's after_seq filter so bot tests exercise the
@@ -402,6 +403,7 @@ func (f *fakeAgent) AddUserTurn(_ context.Context, in *agentv1.AddUserTurnReques
 				parts = append(parts, &agentv1.SessionPart{Text: p.Text})
 			}
 		}
+		//lint:ignore SA1019 legacy Parts fallback for pre-content_json sessions
 		st = &agentv1.SessionTurn{Role: last.Content.Role, Parts: parts, Seq: last.Seq}
 	}
 	return &agentv1.AddUserTurnResponse{Turn: st}, nil

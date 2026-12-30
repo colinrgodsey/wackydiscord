@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out wackypub (parent, carries the wackydiscord submodule)
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # This workflow lives in the wackydiscord repo, but a standalone wackydiscord
           # checkout has no tools/wackydiscord submodule. Check out the PARENT repo so the
@@ -49,9 +49,9 @@ jobs:
           fi
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: '1.25.7'
+          go-version-file: go.mod
           cache: true
 
       - name: Check formatting (gofmt)
@@ -81,3 +81,62 @@ jobs:
         run: |
           go test ./... -race -count=1
 
+
+  static-and-vuln:
+    name: Staticcheck and govulncheck
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out wackypub (parent, carries the wackydiscord submodule)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: colinrgodsey/wackypub
+          ref: main
+          submodules: recursive
+          token: ${{ github.token }}
+
+      - name: Check out the wackydiscord revision under test
+        shell: bash
+        run: |
+          set -euo pipefail
+          git submodule update --init -- tools/wackydiscord
+          if [ ! -d tools/wackydiscord ]; then
+            echo "tools/wackydiscord directory missing after submodule init" >&2
+            exit 1
+          fi
+          cd tools/wackydiscord
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch origin "${{ github.event.pull_request.head.sha }}"
+            git checkout --force "${{ github.event.pull_request.head.sha }}"
+          else
+            git fetch origin "${{ github.sha }}"
+            git checkout --force "${{ github.sha }}"
+          fi
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Install staticcheck and govulncheck
+        run: |
+          go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
+          go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+      - name: staticcheck
+        working-directory: tools/wackydiscord
+        run: staticcheck ./...
+      - name: govulncheck
+        working-directory: tools/wackydiscord
+        run: govulncheck -mode=source -scan=symbol ./...
+
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
