@@ -143,16 +143,6 @@ func (d *ProcessDialer) childAlive() bool {
 	return syscall.Kill(cmd.Process.Pid, 0) != syscall.ESRCH
 }
 
-// activePID returns the pid of the live child, or 0 when none is running.
-func (d *ProcessDialer) activePID() int {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	if d.activeCmd != nil && d.activeCmd.Process != nil {
-		return d.activeCmd.Process.Pid
-	}
-	return 0
-}
-
 // Close refuses new spawns and reaps the live child. Idempotent.
 func (d *ProcessDialer) Close() error {
 	d.mu.Lock()

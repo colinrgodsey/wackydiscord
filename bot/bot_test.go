@@ -1518,6 +1518,7 @@ func TestSessionTurnToContent_ContentJSONFaithfulRoundTrip(t *testing.T) {
 		Role:        "model",
 		ContentJson: string(rawJSON),
 		// Legacy parts populated too (omitting non-text parts)
+		//lint:ignore SA1019 legacy Parts fallback
 		Parts: []*agentv1.SessionPart{
 			{Text: "Clean answer for Discord."},
 		},
@@ -1565,6 +1566,7 @@ func TestSessionTurnToContent_ContentJSONFaithfulRoundTrip(t *testing.T) {
 	// 6. Fallback test: when ContentJson is empty, falls back to legacy parts
 	legacyProtoTurn := &agentv1.SessionTurn{
 		Role: "user",
+		//lint:ignore SA1019 legacy Parts fallback for pre-content_json sessions
 		Parts: []*agentv1.SessionPart{
 			{Text: "legacy text"},
 		},

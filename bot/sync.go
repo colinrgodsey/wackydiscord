@@ -30,6 +30,7 @@ func SessionTurnToContent(st *agentv1.SessionTurn) *genai.Content {
 	c := &genai.Content{
 		Role: st.Role,
 	}
+	//lint:ignore SA1019 legacy Parts fallback for pre-content_json sessions
 	for _, p := range st.Parts {
 		if p == nil {
 			continue
